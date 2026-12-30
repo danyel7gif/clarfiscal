@@ -222,7 +222,10 @@
     <section id="tab-invoices" class="space-y-4" hidden>
       <div class="flex flex-wrap items-center justify-between gap-3">
         <p id="invSummary" class="text-sm text-slate-600"></p>
-        <button id="newInvBtn" class="btn-primary"><i data-lucide="plus" class="h-4 w-4"></i>Emite Factură Nouă</button>
+        <div class="flex flex-wrap gap-2"><button id="newInvBtn" class="btn-primary"><i data-lucide="plus" class="h-4 w-4"></i>Emite Factură Nouă</button>
+        <button id="impBtn" class="btn-ghost"><i data-lucide="file-up" class="h-4 w-4"></i>Importă CSV / Excel</button>
+        <button id="impPdfBtn" class="btn-ghost"><i data-lucide="sparkles" class="h-4 w-4"></i>Importă din PDF cu AI</button>
+        <input type="file" id="impFile" accept=".csv,.txt,.xlsx,.xls" hidden></div>
       </div>
       <div class="card overflow-x-auto">
         <table class="w-full">
@@ -239,6 +242,7 @@
       <form id="expForm" class="card grid gap-4 p-5 md:grid-cols-2 xl:grid-cols-4">
         <label><span class="lbl">Furnizor</span><input name="supplier" required maxlength="80" class="field" placeholder="ex. Depozit IT SRL"></label>
         <label><span class="lbl">Categorie</span><select name="category" class="field"></select></label>
+        <label><span class="lbl">Deductibilitate</span><select name="rate" class="field"><option value="1">100% Deductibil</option><option value="0.5">50% Deductibil (ex. Auto mixt)</option><option value="0">0% Nedeductibil</option></select></label>
         <label><span class="lbl">Sumă (RON)</span><input name="amount" type="number" required min="0.01" step="0.01" class="field" placeholder="0,00"></label>
         <label><span class="lbl">Data</span><input name="date" type="date" required class="field"></label>
         <label><span class="lbl">Felul documentului</span><select name="docType" class="field"><option>Factură</option><option>Bon fiscal</option><option>Chitanță</option><option>Extras de cont</option><option>OP</option></select></label>
@@ -480,7 +484,7 @@
       <h3 class="pt-2 text-sm font-bold text-navy">5. Scop și temei</h3>
       <p>Datele sunt folosite doar pentru funcționarea contului și a funcțiilor aplicației, pe baza contractului cu tine (art. 6 alin. (1) lit. b GDPR). Pentru datele clienților tăi, tu ești operator, iar ClarFiscal le prelucrează în numele tău.</p>
       <h3 class="pt-2 text-sm font-bold text-navy">6. Unde sunt păstrate și cine le primește</h3>
-      <p>În cont: în baza de date Supabase, furnizor care le găzduiește pentru operator. În acest browser (localStorage): datele din Modul Local, preferințele, sesiunea de autentificare și unele detalii suplimentare. Pentru a se încărca, pagina descarcă resurse de la Tailwind CSS, jsDelivr, unpkg și Google Fonts, care primesc adresa ta IP. Nu vindem date și nu folosim cookie-uri de publicitate sau analiză. Întrebările text adresate Copilotului sunt procesate în browser. Dacă atașezi un document în contul autentificat, fișierul, numele și CUI-ul tău sunt trimise printr-o funcție Supabase la Anthropic (modelul Claude), pentru extragerea datelor; documentul poate conține date ale partenerilor tăi. Anthropic poate păstra datele o perioadă limitată, conform propriilor condiții. Aplicația nu păstrează fișierul. Dacă introduci CNP-ul unui client persoană fizică, el se salvează împreună cu factura și apare în PDF și în XML; introdu-l doar dacă este necesar. Pentru operațiunile în valută, aplicația cere cursul de la serviciul terț cursbnr.ro, trimițând doar data și moneda; dacă acesta nu răspunde, descarcă XML-ul BNR prin proxy-ul terț api.allorigins.win. Ambele văd, ca orice site, adresa IP.</p>
+      <p>În cont: în baza de date Supabase, furnizor care le găzduiește pentru operator. În acest browser (localStorage): datele din Modul Local, preferințele, sesiunea de autentificare și unele detalii suplimentare. Pentru a se încărca, pagina descarcă resurse de la Tailwind CSS, jsDelivr, unpkg, Google Fonts și, doar la importul din Excel, cdn.sheetjs.com, care primesc adresa ta IP. Nu vindem date și nu folosim cookie-uri de publicitate sau analiză. Întrebările text adresate Copilotului sunt procesate în browser. Dacă atașezi un document în contul autentificat, fișierul, numele și CUI-ul tău sunt trimise printr-o funcție Supabase la Anthropic (modelul Claude), pentru extragerea datelor; documentul poate conține date ale partenerilor tăi. Anthropic poate păstra datele o perioadă limitată, conform propriilor condiții. Aplicația nu păstrează fișierul. Dacă introduci CNP-ul unui client persoană fizică, el se salvează împreună cu factura și apare în PDF și în XML; introdu-l doar dacă este necesar. Pentru operațiunile în valută, aplicația cere cursul de la serviciul terț cursbnr.ro, trimițând doar data și moneda; dacă acesta nu răspunde, descarcă XML-ul BNR prin proxy-ul terț api.allorigins.win. Ambele văd, ca orice site, adresa IP.</p>
       <h3 class="pt-2 text-sm font-bold text-navy">7. Cât timp și cum le ștergi</h3>
       <p>Datele din cont se păstrează până le ștergi. Din „Datele Firmei Mele” → „Șterge definitiv toate datele mele” elimini profilul, facturile și cheltuielile. Contul de autentificare (emailul) nu este șters de acest buton; cere ștergerea lui operatorului. Copiile de siguranță ale furnizorului pot persista o perioadă limitată.</p>
       <h3 class="pt-2 text-sm font-bold text-navy">8. Drepturile tale</h3>
@@ -500,6 +504,21 @@
     <a id="fbMail" class="btn-ghost mt-2 inline-flex" hidden>Deschide emailul</a>
     <div class="mt-4 flex justify-end gap-2"><button type="button" data-close class="btn-ghost">Anulează</button><button id="fbSend" class="btn-primary">Trimite</button></div>
   </form>
+</div>
+
+<!-- IMPORT FACTURI -->
+<div id="impModal" class="fixed inset-0 z-40 flex items-start justify-center overflow-y-auto bg-navy/60 p-4" role="dialog" aria-modal="true" aria-labelledby="impTitle" hidden>
+  <div class="card my-8 w-full max-w-4xl p-6">
+    <div class="flex items-center justify-between gap-3"><h3 id="impTitle" class="text-lg font-bold text-navy">Importă facturi (SmartBill / Oblio / CSV / Excel)</h3><button type="button" data-close class="rounded p-1 text-slate-400 hover:text-slate-700" aria-label="Închide"><i data-lucide="x" class="h-5 w-5"></i></button></div>
+    <p class="mt-1 text-xs text-slate-500"><span id="impName" class="font-semibold"></span> · fișierul se citește doar în browser. Verifică potrivirea coloanelor.</p>
+    <div id="impMap" class="mt-4 grid gap-3 sm:grid-cols-3"></div>
+    <div id="impRates" class="mt-3 grid gap-3 sm:grid-cols-3"></div>
+    <label class="mt-3 flex items-center gap-2 text-sm text-slate-600"><input type="checkbox" id="impSent" class="h-4 w-4 accent-emerald-600">Aceste facturi sunt deja transmise în e-Factura (SPV)</label>
+    <p id="impSummary" class="mt-4 text-sm font-semibold text-navy"></p>
+    <ul id="impNotes" class="mt-1 list-disc space-y-1 pl-5 text-xs text-amber-800"></ul>
+    <div class="mt-3 overflow-x-auto rounded-lg border border-slate-200"><table class="w-full text-xs"><thead class="bg-slate-50"><tr><th class="th">Număr</th><th class="th">Data</th><th class="th">Client</th><th class="th">CUI</th><th class="th !text-right">Total</th><th class="th">Status</th></tr></thead><tbody id="impRows" class="divide-y divide-slate-100"></tbody></table></div>
+    <div class="mt-4 flex justify-end gap-2"><button type="button" data-close class="btn-ghost">Anulează</button><button type="button" id="impGo" class="btn-primary">Importă</button></div>
+  </div>
 </div>
 
 <!-- CONFIRM -->
@@ -524,7 +543,7 @@ const OPERATOR = {
 const MONTHS = ['Ian','Feb','Mar','Apr','Mai','Iun','Iul','Aug','Sep','Oct','Noi','Dec'];
 const CATEGORIES = {
   it:   { label: 'IT / Echipamente', rate: 1 },
-  auto: { label: 'Auto / Combustibil 50%', rate: 0.5 },
+  auto: { label: 'Auto / Combustibil', rate: 0.5 },
   soft: { label: 'Abonamente Software', rate: 1 },
   acct: { label: 'Contabilitate', rate: 1 },
   other: { label: 'Altă plată nedeductibilă', rate: 0 },
@@ -658,7 +677,7 @@ const rateOf = (e) => e.rate ?? CATEGORIES[e.category]?.rate ?? 1;
 // Plătitorii de TVA: TVA dedusă nu e cheltuială (la auto se deduce 50% din TVA, restul rămâne în cost)
 const costOf = (e) => {
   const vat = state.company.vat && rateOf(e) > 0 ? Math.min(e.vatAmount || 0, e.amount) : 0;
-  return r2(e.amount - (e.category === 'auto' ? vat / 2 : vat));
+  return r2(e.amount - (e.category === 'auto' && rateOf(e) < 1 ? vat / 2 : vat));
 };
 const deductibleOf = (e) => r2(costOf(e) * rateOf(e));
 const docName = (e) => e.docNo ? `${e.docType || 'Document'} nr. ${e.docNo}` : 'Document fără număr';
@@ -941,7 +960,7 @@ function renderExpenses() {
     <td class="td">${badge(esc(catLabel(e.category)), e.category === 'auto' ? 'bg-amber-50 text-amber-800' : 'bg-slate-100 text-slate-700')}</td>
     <td class="td text-slate-500">${roDate(e.date)}</td>
     <td class="td text-right">${ron(e.amount)}</td>
-    <td class="td text-right font-semibold text-emerald-600">${ron(deductibleOf(e))}</td>
+    <td class="td text-right font-semibold text-emerald-600">${ron(deductibleOf(e))}${e.category === 'tax' ? '' : `<select data-rate-exp="${esc(e.id)}" aria-label="Deductibilitate" class="ml-2 rounded border border-slate-200 bg-white px-1 py-0.5 text-xs font-normal text-slate-600">${[1, 0.5, 0].concat([1, 0.5, 0].includes(rateOf(e)) ? [] : [rateOf(e)]).map(r => `<option value="${r}"${r === rateOf(e) ? ' selected' : ''}>${Math.round(r * 100)}%</option>`).join('')}</select>`}</td>
     <td class="td text-right"><button data-del-exp="${esc(e.id)}" class="rounded p-1.5 text-slate-400 hover:text-rose-600" aria-label="Șterge cheltuiala"><i data-lucide="trash-2" class="h-4 w-4"></i></button></td>
   </tr>`).join('') || emptyRow(6, 'Nu există cheltuieli în acest an.');
 }
@@ -1456,33 +1475,39 @@ async function scanDocument(file) {
 const option = (value, label, selected) => `<option value="${value}"${value === selected ? ' selected' : ''}>${label}</option>`;
 function confirmCard(r, problem) {
   const id = uid();
-  const currency = ['EUR', 'USD', 'GBP', 'CHF'].includes(r.currency) ? r.currency : 'RON';
-  const docType = ['Bon fiscal', 'Factură', 'Chitanță'].includes(r.docType) ? r.docType : 'Bon fiscal';
+  const fromAi = !!r.tip_document;
+  const type = r.tip_document === 'factura_emisa' ? 'invoice' : 'expense';
+  const currency = ['EUR', 'USD', 'GBP', 'CHF'].includes(r.moneda) ? r.moneda : 'RON';
+  const docType = ['Bon fiscal', 'Factură', 'Chitanță'].includes(r.fel_document) ? r.fel_document : 'Bon fiscal';
   const method = r.paymentMethod === 'Numerar' ? 'cash' : r.paymentMethod === 'Bancă' ? 'bank' : methodOf({}, docType);
-  const date = /^\d{4}-\d\d-\d\d$/.test(r.date) ? r.date : '';
+  const date = /^\d{4}-\d\d-\d\d$/.test(r.data) ? r.data : '';
   const num = (v) => Number(v) > 0 ? r2(Number(v)) : '';
-  const category = CATEGORIES[r.category] ? r.category : 'other';
+  const category = CATEGORIES[r.categorie_sugerata] ? r.categorie_sugerata : 'other';
+  const total = num(r.total_cu_tva) || (num(r.suma_fara_tva) ? r2(Number(r.suma_fara_tva) + (Number(r.tva) || 0)) : '');
+  const myCui = digits(state.company.cui);
+  if (myCui && digits(r.partener_cui || '') === myCui) warnings.push('CUI-ul partenerului este al tău: verifică dacă documentul e venit sau cheltuială și cine este partenerul.');
   const warnings = [problem, String(r.confidenceNote || '')];
   if (date && +date.slice(0, 4) !== state.settings.year) warnings.push(`Data este din ${date.slice(0, 4)}, iar anul selectat este ${state.settings.year}.`);
-  if (r.docNo && (state.expenses.some(e => e.docNo === r.docNo && e.date === date) || state.invoices.some(i => i.no === r.docNo))) warnings.push('Există deja o înregistrare cu acest număr de document. Verifică să nu o adaugi de două ori.');
+  if (r.numar_document && (state.expenses.some(e => e.docNo === r.numar_document && e.date === date) || state.invoices.some(i => invoiceKey(i.no) === invoiceKey(r.numar_document)))) warnings.push('Există deja o înregistrare cu acest număr de document. Verifică să nu o adaugi de două ori.');
   const field = (label, html, cls = '') => `<label class="block ${cls}"><span class="lbl">${label}</span>${html}</label>`;
   const input = (name, value, attrs = '') => `<input name="${name}" value="${esc(String(value ?? ''))}" class="field" ${attrs}>`;
   addMsg(`<form data-scan="${id}" class="space-y-3" novalidate>
-    <p class="font-semibold text-navy">Verifică datele înainte de salvare</p>
+    <p class="font-semibold text-navy">${fromAi ? 'Date extrase de AI — verifică și confirmă înainte de salvare' : 'Completează și confirmă înainte de salvare'}</p>
     ${warnings.filter(Boolean).map(w => `<p class="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900">⚠️ ${esc(w)}</p>`).join('')}
     <div class="grid gap-2 sm:grid-cols-2">
-      ${field('Tip', `<select name="type" class="field">${option('expense', 'Cheltuială', r.type)}${option('invoice', 'Factură emisă de mine', r.type)}</select>`)}
-      ${field('Furnizor / Client', input('partnerName', r.partnerName, 'maxlength="80"'))}
+      ${field('Tip', `<select name="type" class="field">${option('expense', 'Cheltuială', type)}${option('invoice', 'Factură Emisă (Venit)', type)}</select>`)}
+      ${field('Furnizor / Client', input('partnerName', r.partener_nume, 'maxlength="80"'))}
       ${field('Felul documentului', `<select name="docType" class="field">${['Bon fiscal', 'Factură', 'Chitanță'].map(t => option(t, t, docType)).join('')}</select>`)}
-      ${field('Număr document', input('docNo', r.docNo, 'maxlength="30"'))}
+      ${field('Număr document', input('docNo', r.numar_document, 'maxlength="30"'))}
       ${field('Data', input('date', date, 'type="date"'))}
-      ${field('Total (cu TVA)', input('amount', num(r.amount), 'type="number" step="0.01" min="0.01"'))}
+      ${field('Total (cu TVA)', input('amount', total, 'type="number" step="0.01" min="0.01"'))}
       ${field('Moneda', `<select name="currency" class="field">${['RON', 'EUR', 'USD', 'GBP', 'CHF'].map(c => option(c, c, currency)).join('')}</select>`)}
       ${field('Curs BNR (ziua bancară anterioară)', input('fxRate', '', 'type="number" step="0.0001" min="0.0001"'), 'scan-fx')}
-      ${field('TVA (în moneda documentului)', input('vat', num(r.vatAmount), 'type="number" step="0.01" min="0"'))}
+      ${field('TVA (în moneda documentului)', input('vat', num(r.tva), 'type="number" step="0.01" min="0"'))}
       ${field('Metoda de plată', `<select name="payMethod" class="field">${option('bank', 'Bancă', method)}${option('cash', 'Numerar', method)}</select>`)}
       ${field('Categorie', `<select name="category" class="field">${Object.entries(CATEGORIES).map(([k, c]) => option(k, c.label, category)).join('')}</select>`, 'scan-exp')}
-      ${field('CUI client', input('partnerCui', r.partnerCui, 'maxlength="13"'), 'scan-inv')}
+      ${field('Deductibilitate', `<select name="rate" class="field">${[['1', '100% Deductibil'], ['0.5', '50% Deductibil'], ['0', '0% Nedeductibil']].map(([v, l]) => option(v, l, String(CATEGORIES[category].rate))).join('')}</select>`, 'scan-exp')}
+      ${field('CUI client', input('partnerCui', r.partener_cui, 'maxlength="13"'), 'scan-inv')}
       ${field('Status', `<select name="status" class="field">${option('pending', 'În așteptare', docType === 'Chitanță' ? 'paid' : 'pending')}${option('paid', 'Încasată', docType === 'Chitanță' ? 'paid' : 'pending')}</select>`, 'scan-inv')}
       ${field('Descriere', input('description', r.description, 'maxlength="200"'), 'sm:col-span-2')}
     </div>
@@ -1524,7 +1549,7 @@ async function saveScan(form) {
       date: f.date, due: addDays(f.date, 15), status: f.status, paidDate: !paid ? '' : f.docType === 'Chitanță' ? f.date : [todayIso(), f.date].sort()[1],
       ...pay, ronAmount: foreign ? ron(total) : 0, vatAmount: 0, payDocType: f.docType === 'Chitanță' ? 'Chitanță' : '', payDocNo: f.docType === 'Chitanță' ? f.docNo : '' });
   } else {
-    ok = await addExpense({ supplier: f.partnerName, category: f.category, amount: ron(total), date: f.date, docType: f.docType, docNo: f.docNo, ref: '',
+    ok = await addExpense({ supplier: f.partnerName, category: f.category, rate: f.category === 'tax' ? 0 : +f.rate, amount: ron(total), date: f.date, docType: f.docType, docNo: f.docNo, ref: '',
       ...pay, ronAmount: 0, vatAmount: ron(vat) });
   }
   if (!ok) { scans.set(id, true); buttons.forEach(b => b.disabled = false); return; }
@@ -1546,6 +1571,238 @@ function renderContext(t) {
     ['Următorul prag CAS/CASS', n ? ron(n.left) : 'Toate depășite', n ? `${n.m} salarii: ${n.label}` : '—']
   ];
   $('#botContext').innerHTML = items.map(([l, v, sub]) => `<div class="card p-4"><p class="text-xs font-semibold text-slate-500">${l}</p><p class="mt-1 text-base font-bold text-navy">${v}</p><p class="text-[11px] text-slate-500">${sub}</p></div>`).join('');
+}
+
+/* ---------- import facturi din CSV / Excel: totul se citește în browser ---------- */
+const IMPORT_FIELDS = [
+  ['date', 'Data emiterii *', 'data emiterii|data emitere|data facturii|data factura|data|issue date'],
+  ['series', 'Serie', 'serie|seria|serie factura|seria facturii'],
+  ['number', 'Număr factură *', 'numar factura|nr factura|serie si numar|serie numar|serie si nr|factura|numar|nr|numar document|nr document|invoice number'],
+  ['client', 'Nume client *', 'nume client|client|denumire client|cumparator|beneficiar|partener|customer'],
+  ['cui', 'CUI / CIF', 'cui|cif|cif client|cui client|cod fiscal|cui cif|cif cnp|cui cnp|client cif|cif/cnp'],
+  ['total', 'Sumă totală (cu TVA) *', 'total|valoare totala|total cu tva|valoare cu tva|total factura|suma totala|total de plata|valoare totala cu tva|valoare|suma'],
+  ['net', 'Valoare fără TVA', 'valoare fara tva|total fara tva|baza impozabila|valoare neta|baza'],
+  ['vat', 'TVA', 'tva|valoare tva|total tva'],
+  ['currency', 'Monedă', 'moneda|valuta|currency'],
+  ['rate', 'Curs valutar', 'curs|curs valutar|curs de schimb|curs schimb'],
+  ['status', 'Status încasare', 'status|status incasare|status plata|stare|stare factura|incasata|incasat|platita|status factura'],
+  ['paid', 'Valoare încasată', 'valoare incasata|suma incasata|total incasat|achitat'],
+  ['paidDate', 'Data încasării', 'data incasarii|data incasare|data platii|data plata'],
+  ['due', 'Scadență', 'data scadentei|data scadenta|scadenta|termen de plata|termen plata'],
+  ['desc', 'Descriere', 'descriere|explicatii|denumire produs|denumire produs serviciu|produs|mentiuni'],
+  ['address', 'Adresă client', 'adresa|adresa client'],
+  ['city', 'Localitate', 'localitate|localitate client|oras'],
+  ['county', 'Județ', 'judet|judet client']
+];
+const headerKey = (v) => plain(String(v)).replace(/\(.*?\)/g, ' ').replace(/[._:\-\/]+/g, ' ').replace(/\b(ron|lei)\b/g, ' ').replace(/\s+/g, ' ').trim();
+function guessMapping(headers) {
+  const keys = headers.map(headerKey), map = {}, used = new Set();
+  for (const [field, , aliases] of IMPORT_FIELDS) {
+    for (const alias of aliases.split('|')) {
+      const at = keys.findIndex((k, n) => !used.has(n) && k === headerKey(alias));
+      if (at >= 0) { map[field] = at; used.add(at); break; }
+    }
+  }
+  return map;
+}
+// Exporturile au adesea câteva rânduri de titlu înaintea capului de tabel
+function findHeader(rows) {
+  let best = 0, score = 0;
+  rows.slice(0, 25).forEach((r, n) => { const s = Object.keys(guessMapping(r)).length; if (s > score) { best = n; score = s; } });
+  return best;
+}
+function parseCsv(text) {
+  text = text.replace(/^\uFEFF/, '');
+  const sample = text.split(/\r?\n/).slice(0, 10).join('\n').replace(/"[^"]*"/g, '');
+  const sep = [';', '\t', ','].map(c => [c, sample.split(c).length]).sort((a, b) => b[1] - a[1])[0][0];
+  const rows = [[]]; let cell = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) { if (c !== '"') cell += c; else if (text[i + 1] === '"') { cell += '"'; i++; } else quoted = false; }
+    else if (c === '"' && !cell) quoted = true;
+    else if (c === sep) { rows.at(-1).push(cell); cell = ''; }
+    else if (c === '\n') { rows.at(-1).push(cell); cell = ''; rows.push([]); }
+    else if (c !== '\r') cell += c;
+  }
+  rows.at(-1).push(cell);
+  return rows.filter(r => r.some(x => x.trim()));
+}
+function decodeText(buffer) {
+  const bytes = new Uint8Array(buffer);
+  if (bytes[0] === 0xFF && bytes[1] === 0xFE) return new TextDecoder('utf-16le').decode(buffer);
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buffer); }
+  catch (e) { return new TextDecoder('windows-1250').decode(buffer); }
+}
+function parseAmountCell(v) {
+  if (typeof v === 'number') return Number.isFinite(v) ? v : null;
+  let t = String(v).replace(/\s|\u00a0|ron|lei|eur|usd|gbp|chf/gi, '');
+  if (!t) return null;
+  const comma = t.lastIndexOf(','), dot = t.lastIndexOf('.');
+  if (comma >= 0 && dot >= 0) t = comma > dot ? t.replace(/\./g, '').replace(',', '.') : t.replace(/,/g, '');
+  else if (comma >= 0) t = t.indexOf(',') !== comma ? t.replace(/,/g, '') : t.replace(',', '.');
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, '');
+  return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
+}
+// Date ca număr de serie Excel, AAAA-LL-ZZ sau ZZ.LL.AAAA (formatul românesc)
+function parseDateCell(v) {
+  if (typeof v === 'number') return v > 20000 && v < 80000 ? new Date(Math.floor(v - 25569) * 864e5).toISOString().slice(0, 10) : '';
+  const t = String(v).trim();
+  let m = /^(\d{4})[-./](\d{1,2})[-./](\d{1,2})/.exec(t), y, mo, d;
+  if (m) [, y, mo, d] = m;
+  else if ((m = /^(\d{1,2})[-./](\d{1,2})[-./](\d{4}|\d{2})(?!\d)/.exec(t))) { [, d, mo, y] = m; if (y.length === 2) y = '20' + y; }
+  else return '';
+  const iso = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  const time = Date.parse(iso);
+  return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === iso ? iso : '';
+}
+const invoiceKey = (no) => { const k = String(no).toUpperCase().replace(/[^A-Z0-9]/g, ''), m = /^(.*?)0*(\d+)$/.exec(k); return m ? m[1] + '|' + m[2] : k; };
+function paidStatus(v, total) {
+  if (typeof v === 'number') return total > 0 && v >= total - 0.01 ? 'paid' : 'pending';
+  const t = plain(String(v)).trim();
+  if (/anulat|cancel/.test(t)) return 'cancelled';
+  if (/neincasat|neachitat|neplatit|partial|restant|de incasat|^nu$|^false$/.test(t)) return 'pending';
+  if (/incasat|achitat|platit|^da$|^true$|^paid$/.test(t)) return 'paid';
+  const n = parseAmountCell(t);
+  return n != null && total > 0 && n >= total - 0.01 ? 'paid' : 'pending';
+}
+const countyCode = (v) => { const t = plain(String(v)).replace(/^(judetul|jud\.?|municipiul)\s*/, '').trim(); return /^(bucuresti|sector)/.test(t) ? 'B' : (COUNTIES.find(([c, n]) => c.toLowerCase() === t || plain(n) === t) || [''])[0]; };
+// Transformă rândurile în facturi și spune ce s-a întâmplat cu fiecare
+function buildImport(rows, map, { rates = {}, sent = false } = {}) {
+  const out = { list: [], duplicates: 0, invalid: 0, cancelled: 0, conflicts: 0, noRate: new Set(), foreign: new Set(), noPaidDate: 0 };
+  const existing = new Set(state.invoices.map(i => invoiceKey(i.no))), seen = new Map();
+  const raw = (r, f) => map[f] == null ? '' : r[map[f]] ?? '';
+  const text = (r, f, max) => String(raw(r, f)).replace(/</g, '‹').replace(/>/g, '›').replace(/\s+/g, ' ').trim().slice(0, max);
+  for (const r of rows) {
+    const series = text(r, 'series', 15), number = text(r, 'number', 30), client = text(r, 'client', 100);
+    const no = series && !plain(number).startsWith(plain(series)) ? `${series}-${number}` : number;
+    const date = parseDateCell(raw(r, 'date'));
+    let total = parseAmountCell(raw(r, 'total'));
+    const net = parseAmountCell(raw(r, 'net')), vatCell = parseAmountCell(raw(r, 'vat'));
+    if (total == null && net != null) total = net + (vatCell || 0);
+    if (!number || !client || !date || !total) { out.invalid++; continue; }
+    const status = paidStatus(raw(r, 'status'), total);
+    if (status === 'cancelled') { out.cancelled++; continue; }
+    const base = net != null ? net : vatCell != null ? total - vatCell : total;
+    const currency = (text(r, 'currency', 10).toUpperCase() || 'RON').replace('LEI', 'RON');
+    let rate = 1;
+    if (currency !== 'RON') {
+      out.foreign.add(currency);
+      rate = parseAmountCell(raw(r, 'rate')) || +rates[currency] || 0;
+      if (!(rate > 0)) { out.noRate.add(currency); continue; }
+    }
+    const amount = r2(base * rate), ronTotal = r2(total * rate);
+    const vatRate = Math.abs(total - base) > 0.005 && base ? Math.round((total - base) / base * 100) : 0;
+    const paidSum = parseAmountCell(raw(r, 'paid'));
+    const paid = map.status != null ? status === 'paid' : paidSum != null && total > 0 && paidSum >= total - 0.01;
+    const paidAt = parseDateCell(raw(r, 'paidDate'));
+    const cui = text(r, 'cui', 13).toUpperCase().replace(/\s/g, '');
+    const key = invoiceKey(no), mark = [client, date, ronTotal].join('|');
+    if (existing.has(key)) { out.duplicates++; continue; }
+    if (seen.has(key)) {
+      if (seen.get(key).mark === mark) out.duplicates++; else { seen.get(key).conflict = true; out.conflicts++; }
+      continue;
+    }
+    const invoice = { id: uid(), no, client, clientType: /^(\d{13})$/.test(cui) ? 'person' : 'company', cui,
+      clientAddress: text(r, 'address', 150), clientCity: text(r, 'city', 50), clientCounty: countyCode(raw(r, 'county')),
+      desc: text(r, 'desc', 200) || `Servicii conform facturii ${no}`, qty: 1, unit: 'buc', price: amount, amount, vatRate,
+      date, due: parseDateCell(raw(r, 'due')) || addDays(date, 15), status: paid ? 'paid' : 'pending', paidDate: paid ? paidAt || date : '',
+      spvDate: sent ? date : '', imported: true, payMethod: 'bank', payDocType: '', payDocNo: '', vatAmount: 0,
+      currency, fxAmount: currency === 'RON' ? 0 : total, fxRate: currency === 'RON' ? 0 : rate, ronAmount: currency === 'RON' || !paid ? 0 : ronTotal };
+    seen.set(key, { mark, invoice, conflict: false });
+  }
+  // același număr cu date diferite: de regulă un export pe produse; mai bine nu ghicim totalul
+  seen.forEach(x => { if (x.conflict) out.conflicts++; else out.list.push(x.invoice); });
+  out.noPaidDate = map.paidDate == null ? out.list.filter(i => i.status === 'paid').length : out.list.filter(i => i.status === 'paid' && i.paidDate === i.date).length;
+  return out;
+}
+let xlsxReader = null;
+function loadSheetJs() {
+  xlsxReader ||= new Promise((resolve, reject) => {
+    const tag = document.createElement('script');
+    tag.src = 'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js';
+    tag.onload = () => resolve(window.XLSX);
+    tag.onerror = () => { xlsxReader = null; tag.remove(); reject(new Error('Cititorul de Excel nu s-a încărcat. Verifică internetul sau salvează fișierul ca CSV.')); };
+    document.head.appendChild(tag);
+  });
+  return xlsxReader;
+}
+async function readTable(file) {
+  const buffer = await file.arrayBuffer();
+  if (/\.(csv|txt)$/i.test(file.name)) return parseCsv(decodeText(buffer));
+  const XLSX = await loadSheetJs();
+  const book = XLSX.read(buffer, { type: 'array', raw: true });
+  return XLSX.utils.sheet_to_json(book.Sheets[book.SheetNames[0]], { header: 1, raw: true, defval: '' }).filter(r => r.some(x => String(x).trim()));
+}
+let pending = null; // fișierul aflat în previzualizare
+async function openImport(file) {
+  if (!file) return;
+  try {
+    if (!/\.(csv|txt|xlsx|xls)$/i.test(file.name)) throw new Error('Alege un fișier .csv, .xlsx sau .xls.');
+    if (file.size > 10e6) throw new Error('Fișierul depășește 10 MB.');
+    const rows = await readTable(file), head = findHeader(rows);
+    if (rows.length - head < 2) throw new Error('Fișierul nu conține rânduri de facturi.');
+    if (rows.length > 3001) throw new Error('Fișierul are peste 3.000 de rânduri. Exportă o perioadă mai scurtă.');
+    pending = { name: file.name, headers: rows[head].map(String), rows: rows.slice(head + 1), map: guessMapping(rows[head]), rates: {}, sent: false };
+    $('#impName').textContent = file.name;
+    $('#impSent').checked = false;
+    $('#impMap').innerHTML = IMPORT_FIELDS.map(([f, label]) => `<label class="block"><span class="lbl">${label}</span><select data-map="${f}" class="field !py-1.5"><option value="">— lipsește —</option>${pending.headers.map((h, n) => `<option value="${n}"${pending.map[f] === n ? ' selected' : ''}>${esc(h || 'Coloana ' + (n + 1))}</option>`).join('')}</select></label>`).join('');
+    $('#impRates').innerHTML = '';
+    $('#impModal').hidden = false;
+    previewImport();
+  } catch (e) { console.warn(e); toast(e.message || 'Fișierul nu a putut fi citit.'); }
+}
+function previewImport() {
+  const missing = ['date', 'number', 'client'].filter(f => pending.map[f] == null).length + (pending.map.total == null && pending.map.net == null ? 1 : 0);
+  const res = missing ? null : buildImport(pending.rows, pending.map, pending);
+  pending.result = res;
+  // câte un câmp de curs pentru fiecare monedă fără curs în fișier
+  (res ? [...res.noRate] : []).filter(c => !$(`#impRates [data-rate="${CSS.escape(c)}"]`)).forEach(c => $('#impRates').insertAdjacentHTML('beforeend',
+    `<label class="block"><span class="lbl">Curs RON pentru 1 ${esc(c)}</span><input data-rate="${esc(c)}" type="number" min="0.0001" step="0.0001" class="field !py-1.5"></label>`));
+  const notes = [];
+  if (!res) notes.push('Alege coloanele marcate cu * (dată, număr, client și total).');
+  else {
+    if (res.duplicates) notes.push(`${res.duplicates} sărite: numărul există deja sau se repetă.`);
+    if (res.conflicts) notes.push(`${res.conflicts} rânduri sărite: același număr cu date diferite. Exportă raportul pe facturi, nu pe produse.`);
+    if (res.invalid) notes.push(`${res.invalid} rânduri fără număr, client, dată sau total (de exemplu rândul de totaluri).`);
+    if (res.cancelled) notes.push(`${res.cancelled} facturi anulate, sărite.`);
+    if (res.noRate.size) notes.push(`Lipsește cursul pentru ${[...res.noRate].join(', ')}: completează-l ca să imporți acele facturi.`);
+    if (res.noPaidDate) notes.push(`${res.noPaidDate} facturi încasate folosesc data emiterii ca dată a încasării. Verifică-le, mai ales pe cele de la sfârșit de an.`);
+    if (state.company.vat && pending.map.vat == null && pending.map.net == null) notes.push('Ești plătitor de TVA, dar fișierul nu are TVA sau valoarea fără TVA: totalul ar fi luat ca venit.');
+  }
+  $('#impNotes').innerHTML = notes.map(n => `<li>${esc(n)}</li>`).join('');
+  const list = res?.list || [];
+  $('#impRows').innerHTML = list.slice(0, 8).map(i => `<tr><td class="td">${esc(i.no)}</td><td class="td">${roDate(i.date)}</td><td class="td">${esc(i.client)}</td><td class="td">${esc(i.cui)}</td><td class="td text-right">${nf2.format(r2(i.amount * (1 + i.vatRate / 100)))}</td><td class="td">${i.status === 'paid' ? 'Încasată' : 'Neîncasată'}</td></tr>`).join('') || emptyRow(6, 'Nimic de importat.');
+  $('#impSummary').textContent = res ? `${list.length} facturi de importat${list.length > 8 ? ' (primele 8 mai jos)' : ''} · ${ron(sum(list, i => i.amount))} fără TVA` : '';
+  $('#impGo').disabled = !list.length;
+  $('#impGo').textContent = list.length ? `Importă ${list.length} facturi` : 'Importă';
+}
+async function runImport() {
+  const list = pending?.result?.list;
+  if (!list?.length) return;
+  $('#impGo').disabled = true;
+  const ok = await write(async () => {
+    for (let at = 0; at < list.length; at += 100) {
+      const chunk = list.slice(at, at + 100);
+      if (mode === 'cloud') {
+        const rows = chunk.map(toInvoice);
+        let saved;
+        try { saved = await run(sb.from('invoices').insert(rows).select()); }
+        catch (e) {
+          if (!(e.code === '23502' && /"id"/.test(e.message))) throw e;
+          saved = await run(sb.from('invoices').insert(rows.map(r => ({ id: crypto.randomUUID(), ...r }))).select());
+        }
+        const ids = new Map(saved.map(r => [r.invoice_number, String(r.id)]));
+        chunk.forEach(i => { i.id = ids.get(i.no) ?? i.id; rememberExtra(i); });
+      }
+      state.invoices.push(...chunk);
+    }
+    const years = list.map(i => +i.date.slice(0, 4));
+    state.settings.year = Math.max(...years);
+    [...years, ...list.filter(i => i.paidDate).map(i => +i.paidDate.slice(0, 4))].forEach(addYear);
+  });
+  if (!ok) { previewImport(); return; }
+  closeModals(); pending = null;
+  toast(`Am importat ${list.length} facturi. Taxele au fost recalculate.`);
 }
 
 /* ---------- documente tipăribile ---------- */
@@ -2114,7 +2371,7 @@ const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE
 const cloudKey = () => 'clarfiscal.cloud.' + user.id;
 const hasExtra = { invoices: false, expenses: false }; // coloanele opționale „extra” (vezi supabase.sql)
 const PAY_KEYS = ['payMethod', 'currency', 'fxAmount', 'fxRate', 'ronAmount', 'vatAmount'];
-const EXTRA_KEYS = [...PAY_KEYS, 'payDocType', 'payDocNo', 'paidDate', 'clientAddress', 'clientCity', 'clientCounty', 'qty', 'unit', 'price', 'vatRate', 'due', 'clientType', 'spvDate'];
+const EXTRA_KEYS = [...PAY_KEYS, 'payDocType', 'payDocNo', 'paidDate', 'clientAddress', 'clientCity', 'clientCounty', 'qty', 'unit', 'price', 'vatRate', 'due', 'clientType', 'spvDate', 'imported'];
 
 const isNetworkError = (e) => /failed to fetch|network|timeout|abort|load failed/i.test(`${e?.name || ''} ${e?.message || e}`);
 function netBanner(text) {
@@ -2256,7 +2513,7 @@ const setSpv = (id, sent) => write(async () => {
   inv.spvDate = next.spvDate;
 });
 function nextNumber() {
-  const used = state.invoices.filter(i => !isSample(i)).map(i => +(/(\d+)\s*$/.exec(i.no) || [])[1] || 0);
+  const used = state.invoices.filter(i => !isSample(i) && !(i.imported && !/^CF-/.test(i.no))).map(i => +(/(\d+)\s*$/.exec(i.no) || [])[1] || 0);
   return Math.max(state.nextNo || 1, ...used.map(n => n + 1));
 }
 const setStatus = (id, status) => write(async () => {
@@ -2278,7 +2535,7 @@ const removeInvoice = (id) => write(async () => {
   state.invoices = state.invoices.filter(x => x.id !== id);
 });
 const addExpense = (data) => write(async () => {
-  const e = { id: uid(), ...data, rate: CATEGORIES[data.category]?.rate ?? 0 };
+  const e = { id: uid(), ...data, rate: data.rate ?? CATEGORIES[data.category]?.rate ?? 0 };
   if (mode === 'cloud') {
     const row = { user_id: user.id, supplier: e.supplier, category: e.category, amount: e.amount, deductible_percent: e.rate * 100, expense_date: e.date };
     const doc = Object.fromEntries(['docType', 'docNo', 'ref', ...PAY_KEYS].map(k => [k, e[k]]));
@@ -2288,6 +2545,16 @@ const addExpense = (data) => write(async () => {
   }
   state.expenses.push(e);
 });
+const setRate = (id, rate) => write(async () => {
+  if (mode === 'cloud') await touched(sb.from('expenses').update({ deductible_percent: rate * 100 }).eq('id', id).eq('user_id', user.id));
+  state.expenses.find(x => x.id === id).rate = rate;
+});
+// Categoria propune procentul; utilizatorul îl poate schimba. Taxele nu sunt niciodată cheltuială.
+function syncRate(form) {
+  const f = form.elements;
+  f.rate.value = String(CATEGORIES[f.category.value]?.rate ?? 0);
+  f.rate.disabled = f.category.value === 'tax';
+}
 const removeExpense = (id) => write(async () => {
   if (mode === 'cloud') await touched(sb.from('expenses').delete().eq('id', id).eq('user_id', user.id));
   state.expenses = state.expenses.filter(x => x.id !== id);
@@ -2600,7 +2867,7 @@ function toggleMenu(open) {
 }
 let pendingConfirm = null;
 function ask(text, action) { $('#confirmText').textContent = text; pendingConfirm = action; $('#confirmModal').hidden = false; }
-const closeModals = () => ['#invModal', '#coModal', '#pdfModal', '#legalModal', '#confirmModal', '#fbModal'].forEach(m => $(m).hidden = true);
+const closeModals = () => ['#invModal', '#coModal', '#pdfModal', '#legalModal', '#confirmModal', '#fbModal', '#impModal'].forEach(m => $(m).hidden = true);
 const defaultDate = () => {
   const d = new Date(), today = new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   const y = state.settings.year;
@@ -2780,9 +3047,9 @@ $('#expForm').onsubmit = async e => {
   if (+f.date.slice(0, 4) !== state.settings.year) return toast(`Data trebuie să fie din anul fiscal ${state.settings.year}.`);
   if (state.company.vat && +f.vatAmount >= amount) return toast('TVA trebuie să fie mai mică decât suma plătită.');
   const before = totals().taxes;
-  if (!await addExpense({ supplier: f.supplier.trim(), category: f.category, amount, date: f.date, docType: f.docType, docNo: f.docNo.trim(), ref: f.ref.trim(), ...payFields(f) })) return;
+  if (!await addExpense({ supplier: f.supplier.trim(), category: f.category, amount, date: f.date, docType: f.docType, docNo: f.docNo.trim(), ref: f.ref.trim(), rate: f.category === 'tax' ? 0 : +e.target.rate.value, ...payFields(f) })) return;
   form.supplier.value = ''; form.amount.value = ''; form.docNo.value = ''; form.ref.value = ''; form.vatAmount.value = ''; form.fxAmount.value = ''; form.fxRate.value = '';
-  form.currency.value = 'RON'; form.payMethod.value = methodOf({}, form.docType.value); syncFx(form);
+  syncRate(form); form.currency.value = 'RON'; form.payMethod.value = methodOf({}, form.docType.value); syncFx(form);
   const saved = before - totals().taxes;
   toast(saved > 0.5 ? `Cheltuială adăugată. Taxele estimate scad cu ${ron(saved)}.` : 'Cheltuială adăugată.');
 };
@@ -2811,6 +3078,18 @@ $('#confirmNo').onclick = () => { pendingConfirm = null; $('#confirmModal').hidd
 $('#backupExport').onclick = exportBackup;
 $('#backupImport').onclick = () => $('#backupFile').click();
 $('#backupFile').onchange = e => { importBackup(e.target.files[0]); e.target.value = ''; };
+$('#expForm').category.addEventListener('change', () => syncRate($('#expForm')));
+$('#expBody').addEventListener('change', e => { const id = e.target.dataset.rateExp; if (id) setRate(id, +e.target.value); });
+$('#impBtn').onclick = () => $('#impFile').click();
+$('#impFile').onchange = e => { openImport(e.target.files[0]); e.target.value = ''; };
+$('#impMap').onchange = e => { const f = e.target.dataset.map; if (!f) return; if (e.target.value === '') delete pending.map[f]; else pending.map[f] = +e.target.value; previewImport(); };
+$('#impRates').oninput = e => { const c = e.target.dataset.rate; if (c) { pending.rates[c] = +e.target.value; previewImport(); } };
+$('#impSent').onchange = e => { pending.sent = e.target.checked; previewImport(); };
+$('#impGo').onclick = runImport;
+$('#impPdfBtn').onclick = () => {
+  if (mode !== 'cloud') { openAuth(); return authMsg('Extragerea automată din PDF funcționează doar în cont. Conectează-te sau creează un cont.', true); }
+  showTab('copilot'); toast('Atașează PDF-ul facturii; datele apar în chat pentru verificare.'); $('#scanFile').click();
+};
 $('#fbBtn').onclick = () => { toggleMenu(false); openFeedback(); };
 $('#fbForm').onsubmit = sendFeedback;
 $('#wipeBtn').onclick = () => ask(mode === 'demo'
@@ -2837,6 +3116,7 @@ $('#faqSearch').oninput = renderFaq;
 
 $$('select.county').forEach(s => s.innerHTML = '<option value="">Alege județul</option>' + COUNTIES.map(([c, n]) => `<option value="${c}">${n}</option>`).join(''));
 $('#expForm').category.innerHTML = Object.entries(CATEGORIES).map(([k, c]) => `<option value="${k}">${c.label}</option>`).join('');
+syncRate($('#expForm'));
 // Font de sistem în grafice: cu un font web încă neîncărcat, etichetele axelor ies tăiate
 if (window.Chart) Chart.defaults.font.family = 'system-ui, sans-serif';
 $('#authForm').onsubmit = submitAuth;
@@ -2924,6 +3204,7 @@ $('#chatLog').addEventListener('change', e => {
   const form = e.target.closest('[data-scan]');
   if (!form) return;
   if (e.target.name === 'docType') form.elements.payMethod.value = methodOf({}, e.target.value);
+  if (e.target.name === 'category') form.elements.rate.value = String(CATEGORIES[e.target.value].rate);
   syncScan(form);
 });
 $('#chatLog').addEventListener('submit', e => { const form = e.target.closest('[data-scan]'); if (form) { e.preventDefault(); saveScan(form); } });
